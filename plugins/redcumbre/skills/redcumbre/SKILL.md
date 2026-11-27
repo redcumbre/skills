@@ -1,6 +1,6 @@
 ---
 name: redcumbre
-description: "Integra un proyecto con cualquier servicio de la API de REDCUMBRE —documentos tributarios electrónicos, boletas de honorarios propias y de terceros, consulta y validación de RUT, verificación de identidad con PINRUT, firma electrónica, SMS, WhatsApp, formularios de Comunicación y la configuración de sus asistentes (crearlos, archivarlos y restaurarlos, vincular sus fuentes, perfiles y marcas, perfil y encendido de un asistente, propósito de sus fuentes), folios y configuración de la empresa (CAF, ValidaFirma y sus topes, logo, modos de emisión, plantillas, llamadas de las llaves, suscripción, PIN, canal de agentes, ventas, correo), usuarios y organización de la empresa (personas, roles, grupos de roles, grupos de personas, áreas, puestos y sucursales de las personas), clientes y proveedores, reseller y webhooks— usando el CLI redcumbre: ubica la operación, carga la guía del servicio, lee su contrato, pruébala en el modo de prueba y pasa a producción cuando la persona lo confirma."
+description: "Integra un proyecto con cualquier servicio de la API de REDCUMBRE —documentos tributarios electrónicos, boletas de honorarios propias y de terceros, consulta y validación de RUT, verificación de identidad con PINRUT, firma electrónica, SMS, WhatsApp, verificación OTP (código de verificación, 2FA), formularios de Comunicación y la configuración de sus asistentes (crearlos, archivarlos y restaurarlos, vincular sus fuentes, perfiles y marcas, perfil y encendido de un asistente, propósito de sus fuentes), la oferta de productos de sus asistentes (los productos y servicios de la empresa, qué hacen los asistentes con lo que no está en la oferta y qué ofrece cada uno), los tipos de solicitud que abre el chat (configurarlos, habilitarlos y abrir solicitudes desde el chat) y la calificación de las conversaciones (sus atributos y la plantilla, sin encenderla ni apagarla), folios y configuración de la empresa (CAF, ValidaFirma y sus topes, logo, modos de emisión, plantillas, llamadas de las llaves, suscripción, PIN, canal de agentes, ventas, correo), usuarios y organización de la empresa (personas, roles, grupos de roles, grupos de personas, áreas, puestos y sucursales de las personas), clientes y proveedores, reseller y webhooks— usando el CLI redcumbre: ubica la operación, carga la guía del servicio, lee su contrato, pruébala en el modo de prueba y pasa a producción cuando la persona lo confirma."
 ---
 
 # REDCUMBRE: integrar con el CLI
@@ -12,9 +12,16 @@ rCAPI es la plataforma de REDCUMBRE: una sola API para todos sus servicios. Entr
 - consulta de un RUT en el SII y validación masiva de RUT;
 - verificación de identidad de una persona con PINRUT, y firma electrónica;
 - SMS, WhatsApp y los formularios de Comunicación;
+- verificación OTP: un código de verificación para confirmar un celular o un correo, como segundo factor (2FA);
 - la configuración de los asistentes de Comunicación: crearlos, archivarlos y restaurarlos, vincular y desvincular sus fuentes de
-  conocimiento, perfiles y marcas, el perfil y el encendido de cada asistente y para qué sirve cada fuente (su ficha es
+  conocimiento, perfiles y marcas, el perfil y el encendido de cada asistente y para qué sirve cada fuente, y la calificación
+  de las conversaciones: leerla, y leer, crear, editar, ordenar, usar o dejar de usar y quitar sus atributos, y leer y aplicar su
+  plantilla; además, los tipos de solicitud que abre el chat (leerlos, guardar su configuración, habilitarlos y deshabilitarlos, recibirlos sólo por el chat) y la opción del asistente de abrir solicitudes; ninguna operación enciende ni apaga la calificación, eso lo hace una persona administradora en el panel (su ficha es
   `comunicacion-configuracion`, y la sección 3 dice cómo cargarla);
+- la oferta de productos de los asistentes de Comunicación: listar, ver, crear, actualizar y eliminar los productos y servicios de
+  la empresa, leer y cambiar qué hacen los asistentes con lo que no está en la oferta y leer y cambiar qué ofrece cada asistente;
+  eliminar un producto lo quita de todo asistente que lo ofrece, y cambiar «Qué ofrece» rige desde el turno siguiente (misma
+  ficha, `comunicacion-configuracion`);
 - los folios (CAF) de la empresa: subir un CAF, solicitar y anular folios ante el SII y la solicitud automática;
 - la configuración de la empresa: la conexión con ValidaFirma y sus topes, el logo, los modos de emisión, la caché de
   contribuyentes, la información de pago y las plantillas de los documentos, el registro de llamadas de las llaves, la
@@ -170,6 +177,29 @@ Con `instalado: true`, el CLI ya está instalado: deja npx y usa `redcumbre …`
 **Servicios locales:** si levantas un receptor de webhooks u otro servicio en la máquina de la persona, elige un puerto alto
 que compruebes libre (`ss -lnt`) y **nunca mandes avisos ni pruebas a un puerto que no abriste tú**: otro programa de su
 equipo podría estar escuchando ahí.
+
+### aguaSSR: padrón, lecturas e historial inicial
+
+Cuando la persona pide cargar el padrón de su cooperativa de agua, leer sus lecturas o enviar el historial de los últimos
+12 meses, **carga la ficha con `redcumbre guia aguassr`**: ahí están el contrato, los ejemplos y la tabla de errores de
+cada operación. Esta skill sólo te dice el orden. **El CLI no tiene un comando para esto:** se hace con
+`redcumbre api <operación>`, la misma forma de todo servicio, y siempre con la llave de prueba primero.
+
+- **Consultar las lecturas.** Son tres consultas de sólo lectura (`listarPeriodosDeAgua`,
+  `listarLecturasDelPeriodoDeAgua` y `listarCambiosDeAgua`; `redcumbre api describir <operación>` muestra su contrato).
+  Por período: pide los períodos y después las lecturas de uno (`AAAAMM`). Por cursor: guarda el `siguiente` de cada
+  respuesta y envíalo en `cursor` en la próxima consulta; con `hayMas` en `true`, sigue con el `siguiente` hasta que
+  termine. El cursor no se interpreta y sirve sólo para la consulta que lo entregó y para el modo de la llave.
+- **Probar con lo sembrado.** El modo de prueba trae servicios de ensayo con lecturas de cada caso (periódica,
+  corregida, autolectura, no-lectura, no tomada y cambio de medidor) y uno sin lecturas para el historial inicial; la
+  lista está en la ficha. Con la llave de prueba (`keys/redcumbre-prueba.json`) la consulta ve sólo eso, nunca los datos
+  de la cooperativa. Después de probar, la persona decide si pasa a producción (sección 5).
+- **Enviar el historial inicial.** `cargarHistorialInicialAgua` entra **una sola vez por servicio y antes de la primera
+  lectura**: si el servicio ya tiene lecturas, se rechaza. Antes de enviarlo, confirma con la persona que el padrón de
+  esos servicios y sus medidores ya está cargado. Un servicio es todo o nada, y la respuesta es siempre `200` con un
+  resultado por servicio: léelo antes de dar el envío por bueno.
+- **Ninguna de estas operaciones entrega consumos, tarifas ni montos.** Si la persona los pide, dile que la
+  integración no los entrega y no los calcules por tu cuenta.
 
 ## 4. La llave y la carpeta `keys/`
 
